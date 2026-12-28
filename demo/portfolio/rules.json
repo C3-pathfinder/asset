@@ -1,0 +1,55 @@
+{
+  "说明": "监测阈值，可自行修改。比例用小数；金额单位为十亿美元。",
+  "worsen_step": 0.1,
+  "limit_warn_ratio": 0.95,
+  "max_foreign_currency": null,
+  "price_move": {
+    "day_sigma": 3.0,
+    "day_min": 0.05,
+    "week_sigma": 2.0,
+    "week_min": 0.08
+  },
+  "portfolio_drawdown_52w": 0.2,
+  "fx_week": 0.03,
+  "macro": [
+    {
+      "id": "hy_spread",
+      "series": "BAMLH0A0HYM2",
+      "op": ">",
+      "value": 5.0,
+      "text": "美国高收益债利差（%）"
+    },
+    {
+      "id": "ust10y",
+      "series": "DGS10",
+      "op": ">",
+      "value": 5.5,
+      "text": "美国10年期国债收益率（%）"
+    }
+  ],
+  "fundamental": [
+    {
+      "id": "AAPL_gm",
+      "ticker": "AAPL",
+      "metric": "gross_margin",
+      "op": "<",
+      "value": 0.4,
+      "after": "2026-12-01",
+      "text": "毛利率低于 40%（虚构示例）"
+    }
+  ],
+  "reminder_days_ahead": 7,
+  "reminders": [
+    {
+      "date": "2027-06-30",
+      "text": "虚构示例提醒"
+    }
+  ],
+  "max_loss": 0.4,
+  "high_vol": {
+    "vol": 0.6,
+    "cap": 0.08
+  },
+  "max_cash": 0.25,
+  "cash_high_days": 30
+}

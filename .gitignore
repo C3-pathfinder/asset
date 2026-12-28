@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+*.tmp
+.env
+.claude/settings.local.json
+
+# 个人数据只留在本地，不上传；仓库里的虚构示例在 demo/
+/portfolio/*
+!/portfolio/macro_events.json
+!/portfolio/news_sources.json
+/decisions/*
+!/decisions/TEMPLATE.md
+/research/
+/data/
+/alerts/

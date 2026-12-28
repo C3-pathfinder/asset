@@ -1,0 +1,43 @@
+{
+  "base_currency": "JPY",
+  "benchmark": "SPY",
+  "max_single_stock": 0.15,
+  "max_theme": 0.4,
+  "min_cash": 0.05,
+  "not_single_stock": [
+    "SPY"
+  ],
+  "theme_groups": {},
+  "funds": {
+    "SPY": {
+      "holdings_of": "SPY",
+      "leverage": 1
+    }
+  },
+  "same_company": {
+    "GOOGL": "GOOG"
+  },
+  "short_history_proxy": {},
+  "scenarios": {
+    "科技股下跌": {
+      "指数": -0.2,
+      "科技": -0.35,
+      "消费": -0.05,
+      "医疗": -0.05,
+      "日本汽车": -0.1
+    },
+    "全面熊市": {
+      "指数": -0.35,
+      "科技": -0.45,
+      "消费": -0.2,
+      "医疗": -0.2,
+      "日本汽车": -0.35
+    },
+    "日元升值约15%": {
+      "fx": -0.13
+    }
+  },
+  "proxy_holdings": [
+    "SPY"
+  ]
+}

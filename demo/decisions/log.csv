@@ -1,0 +1,2 @@
+id,date,ticker,action,weight,horizon_end,status,file
+20261201-KO,2026-12-01,KO,持有不增持,0.10,2027-12-31,open,decisions/20261201-KO.md
