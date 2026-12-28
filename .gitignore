@@ -10,6 +10,9 @@ __pycache__/
 !/portfolio/news_sources.json
 /decisions/*
 !/decisions/TEMPLATE.md
-/research/
+/research/*
+# 例外：用户明确要求公开的研究；risk.md 含组合信息，仍不上传
+!/research/2026-12-28_META/
+/research/*/risk.md
 /data/
 /alerts/
