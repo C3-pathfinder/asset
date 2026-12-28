@@ -2,16 +2,18 @@
 import csv, io, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
-from common import UA, save
+from common import save
 
 SERIES = {"DGS10": "美国10年期国债收益率 %", "DGS2": "美国2年期国债收益率 %", "DFF": "联邦基金有效利率 %",
           "CPIAUCSL": "美国CPI（指数）", "UNRATE": "美国失业率 %", "DEXJPUS": "美元兑日元", "BAMLH0A0HYM2": "美国高收益债利差 %"}
 
 
 def download(url):
-    """用系统自带的 curl：FRED 对 Python 自带的下载方式经常断开。失败重试一次。"""
+    """用系统自带的 curl：FRED 对 Python 自带的下载方式经常断开。失败重试一次。
+    不要带自定义 User-Agent：2026-12-28 实测 FRED 对 personal-research-script/1.0
+    直接挂起不响应（15 秒超时、0 字节），curl 默认 UA 则正常返回。"""
     for i in range(2):
-        r = subprocess.run(["curl", "-sSf", "-m", "15", "-A", UA, url], capture_output=True)
+        r = subprocess.run(["curl", "-sSf", "-m", "15", url], capture_output=True)
         if r.returncode == 0:
             return r.stdout.decode()
         time.sleep(1)
