@@ -4,7 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from datetime import date, datetime, timedelta
 import pandas as pd
-import advice, common, fundamentals, monitor, news, performance, risk, score_decisions, valuation
+import advice, common, fundamentals, monitor, news, performance, risk, score_decisions, sectors, valuation
 from common import ROOT, limits, prices, read_csv
 
 
@@ -44,7 +44,7 @@ def price_stats(s):
             "series": [[str(i.date()), round(float(v), 4)] for i, v in s.items()]}
 
 
-def events(stocks, cals, rules, today):
+def events(stocks, cals, rules, today, sec=None):
     out, end = [], (date.fromisoformat(today) + timedelta(days=370)).isoformat()
     def add(d, kind, text, t=None, cmd=None, src=None):
         if d and (d >= today or kind in ("决策", "预测", "提醒")) and d <= end:
@@ -65,7 +65,18 @@ def events(stocks, cals, rules, today):
                 add(p["date"], "预测", f"核对预测：{p['text']}", d["ticker"], "/invest-review")
     for x in rules["reminders"]:
         add(x["date"], "提醒", x["text"])
+    if sec and "error" not in sec:
+        add(sec["next_review"], "提醒", "重新评估各行业的周期和目标比例", None, "/invest-cycle")
     return sorted(out, key=lambda e: (e["date"], e["kind"]))
+
+
+def curves(sec):
+    """三曲线历史数据，由 scripts/cycle.py 生成；没有或读不出时为空，界面会提示。"""
+    p = ROOT / "data/cycle.json"
+    try:
+        return json.loads(p.read_text(encoding="utf-8")) if sec and p.exists() else None
+    except ValueError:
+        return None
 
 
 def build(mon=None):
@@ -77,6 +88,8 @@ def build(mon=None):
     ret, _ = risk.returns_frame(px, names, curs, fx, r["base_currency"], lim.get("short_history_proxy", {}), lim["benchmark"])
     held, watch = {x["ticker"]: x for x in read_csv("portfolio/holdings.csv")}, {x["ticker"]: x for x in read_csv("portfolio/watchlist.csv")}
     outside = [t for t in watch if t not in held]
+    selling = sectors.selling_of(held.values())
+    sec = sectors.compare(r, sectors.load(), selling, today)
     errors, wpx = {}, None
     if outside:
         try:
@@ -114,7 +127,7 @@ def build(mon=None):
         s["valuation"] = val.get(t)
         s["next_earnings"] = next((d for d in cals.get(t, {}).get("earnings", []) if d >= today), None)
         s["verdict"] = vs.get(t)
-        s["suggestion"] = advice.suggest(t, s, r, lim, rules, vs.get(t), alerts, today, [d for d in log if d["ticker"] == t], [a for a in box if a["id"].startswith("filing:") and a.get("ticker") == t])
+        s["suggestion"] = advice.suggest(t, s, r, lim, rules, vs.get(t), alerts, today, [d for d in log if d["ticker"] == t], [a for a in box if a["id"].startswith("filing:") and a.get("ticker") == t], sec)
     try:
         perf = performance.compute(r, px, curs, fx, ret)
     except (Exception, SystemExit) as e:
@@ -129,8 +142,8 @@ def build(mon=None):
     if nw["errors"]:
         errors["新闻文件"] = "；".join(nw["errors"])
     out = {"updated": datetime.now().isoformat(timespec="seconds"), "risk": {k: v for k, v in r.items() if k != "correlation"}, "news": nw,
-           "health": advice.with_news(advice.health(r, lim, rules, vs, today, failed, [t for t, x in held.items() if advice.PLAN in x["note"]], read_csv("portfolio/history.csv")), nw, today),
-           "alerts": alerts, "failed": failed, "stocks": stocks, "events": events(stocks, cals, rules, today), "performance": perf, "decisions": dec, "errors": errors}
+           "health": advice.with_news(advice.health(r, lim, rules, vs, today, failed, selling, read_csv("portfolio/history.csv"), sec), nw, today),
+           "alerts": alerts, "failed": failed, "stocks": stocks, "events": events(stocks, cals, rules, today, sec), "sectors": sec, "cycle": curves(sec), "performance": perf, "decisions": dec, "errors": errors}
     common.save("risk.json", r)
     common.save("dashboard.json", out)
     return out

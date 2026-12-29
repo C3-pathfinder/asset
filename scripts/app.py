@@ -3,7 +3,7 @@
 import argparse, csv, io, json, os, re, secrets, shutil, subprocess, sys, threading, traceback, webbrowser
 from datetime import date, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-import advice, common, dashboard, monitor, news, risk
+import advice, common, dashboard, monitor, news, risk, sectors
 from common import ROOT, limits, read_csv
 
 PORT = int(os.environ.get("ASSET_PORT", 8791))
@@ -137,8 +137,9 @@ def simulate(b):
     else:
         r, *_ = risk.compute(rows=clean(b.get("rows")))
     v, _ = advice.verdicts()
+    today, selling = date.today().isoformat(), sectors.selling_of(read_csv("portfolio/holdings.csv"))
     keep = ("weights", "themes", "theme_groups", "cash", "foreign_currency", "portfolio_1y_current_weights", "scenarios", "limit_breaches", "warnings")
-    return {"risk": {k: r[k] for k in keep}, "health": advice.health(r, limits(), rules(), v, date.today().isoformat(), selling=[x["ticker"] for x in read_csv("portfolio/holdings.csv") if advice.PLAN in x["note"]], hist=read_csv("portfolio/history.csv"))}
+    return {"risk": {k: r[k] for k in keep}, "health": advice.health(r, limits(), rules(), v, today, selling=selling, hist=read_csv("portfolio/history.csv"), sec=sectors.compare(r, sectors.load(), selling, today))}
 
 
 def lookup(b):

@@ -1,5 +1,6 @@
 """规则化的健康检查和个股建议。只整理程序数据与已有研究结论，不预测涨跌，也不会在没有研究时建议买入。"""
 import json
+import sectors
 from common import ROOT
 
 PLAN = "计划近期卖出"            # 写在持仓备注里，表示用户已决定卖出
@@ -44,7 +45,7 @@ def cash_high(r, rules, hist, today):
     return True, _days(since, today) if since else 0
 
 
-def health(r, lim, rules, vs, today, failed=(), selling=(), hist=()):
+def health(r, lim, rules, vs, today, failed=(), selling=(), hist=(), sec=None):
     """逐项检查。status：fail 超出上限；warn 需留意；info 未设标准；ok 正常。"""
     out, near = [], rules["limit_warn_ratio"]
     pc = lambda x: f"{x:.1%}"
@@ -60,6 +61,17 @@ def health(r, lim, rules, vs, today, failed=(), selling=(), hist=()):
     if th:
         k = max(th, key=th.get)
         add("主题集中度", grade(th[k], lim["max_theme"]), pc(th[k]), f"最大为「{k}」，上限 {lim['max_theme']:.0%}")
+    if sec:
+        off = [x for x in sec.get("rows", []) if x["state"] != "ok"]
+        words = "；".join(f"{x['name']} {pc(x['after'])}，目标 {x['target']:.0%}，{x['decision']}：{x['text']}" for x in off)
+        old = f"行业目标已过复查日 {sec['next_review']}，请运行 /invest-cycle。" if sec.get("expired") else ""
+        lost = f"没有归类的主题：{'、'.join(sec['unmapped'])}。" if sec.get("unmapped") else ""
+        if "error" in sec:
+            add("行业配置", "fail", "文件有误", f"portfolio/sectors.json：{sec['error']}。修正前不会建议买入")
+        else:
+            add("行业配置", "warn" if old or lost else "info" if off else "ok", f"{len(off)} 项偏离", old + lost + (words or "各行业都在目标范围内"))
+            if off and not old and not lost:
+                out[-1]["label"] = "有偏离"
     c = r["cash"]
     high, n = cash_high(r, rules, hist, today)
     top, wait = rules.get("max_cash"), rules.get("cash_high_days", 30)
@@ -124,7 +136,7 @@ def waiting(v, dec, filings, today):
     return True, f"你在 {d['date']} 决定等财报，最迟 {d['horizon_end']} 重新评估。研究建议仍是：{v['action_held']}"
 
 
-def suggest(t, s, r, lim, rules, v, alerts, today, dec=(), filings=()):
+def suggest(t, s, r, lim, rules, v, alerts, today, dec=(), filings=(), sec=None):
     """个股建议。s：{held, price, vol, theme, is_fund, note, next_earnings}。dec、filings：该股的决策记录和财报提醒。"""
     w = r["weights"].get(t, 0.0)
     eff = max(w, r["look_through_min"].get(t, 0))
@@ -155,6 +167,13 @@ def suggest(t, s, r, lim, rules, v, alerts, today, dec=(), filings=()):
         for g, ks in lim.get("theme_groups", {}).items():
             if s["theme"] in ks:
                 room[g] = lim["max_theme"] - r["theme_groups"].get(g, 0)
+        if sec:
+            if "error" in sec:
+                return done(f"{no}：行业目标文件有误", "wait", sec["error"])
+            if sec["expired"]:
+                return done(f"{no}：行业目标已过期", "wait", f"复查日为 {sec['next_review']}，请先运行 /invest-cycle")
+            name, x = sectors.room(sec, s["theme"])
+            room[f"行业「{name or s['theme'] + '（未归类）'}」目标"] = x
         k = min(room, key=room.get)
         out["room"], out["room_reason"] = max(0.0, room[k]), k
         p, ent = s.get("price"), v.get("entry_price_max")

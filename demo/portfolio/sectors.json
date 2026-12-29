@@ -1,0 +1,14 @@
+{
+  "说明": "虚构示例。行业目标比例；比例用小数，target 合计必须为 1。",
+  "date": "2026-12-01",
+  "next_review": "2027-03-15",
+  "confidence": "低",
+  "band": 0.03,
+  "sectors": [
+    {"name": "宽基指数", "themes": ["指数"], "target": 0.45},
+    {"name": "科技", "themes": ["科技"], "tiers": {"偏防守": 0.05, "中性": 0.1, "偏进取": 0.15}, "tier": "中性", "target": 0.1, "stage": "虚构示例", "curves": {"tech": {"position": "上升", "note": "虚构示例"}, "industry": {"position": "上升", "note": "虚构示例"}, "capital": {"position": "走平", "note": "虚构示例"}, "leading": {"position": "持平", "note": "虚构示例"}}, "down_when": "虚构示例", "up_when": "虚构示例"},
+    {"name": "消费与医疗", "themes": ["消费", "医疗"], "target": 0.2},
+    {"name": "日本汽车", "themes": ["日本汽车"], "target": 0.1},
+    {"name": "现金", "themes": ["现金"], "target": 0.15}
+  ]
+}

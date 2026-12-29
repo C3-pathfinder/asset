@@ -28,6 +28,7 @@
 - 「需要处理」：仓位、宏观、财务条件按现状显示，恢复正常即消失；公告、财报、股价和汇率异动显示到用户点"已读"（记录在 `portfolio/alerts_read.json`，只由界面写入）。
 - 决策日志中 `action` 写"持有等财报"（固定写法）时，减持建议暂停，直到财报公布、超过 `horizon_end` 或有更新的研究；超限和程序可查的退出条件仍会提醒。
 - 现金区间：下限在 `limits.json`，上限 `max_cash` 和提醒天数 `cash_high_days` 在 `rules.json`。超过上限满天数才提醒；默认去向是分散型基金，不为花掉现金而降低个股买入标准。
+- 行业目标：`portfolio/sectors.json`，由 `/invest-cycle` 评估，用户确认后用 `sectors.py --apply` 写入。买入或加仓还须所属行业低于目标；目标过期、文件有误或主题没有归类时不建议买入。档位由曲线位置按固定规则推出。界面的周期图只是典型周期的示意，横轴不代表时间；行业位置由 `sectors.py` 的 `phase()` 推出，图不得作为买卖或换档依据。行业偏高先停止加仓并用新增资金摊薄；只有偏防守档且摊薄后仍明显超出时，才建议行业减仓，卖哪只仍看个股研究。偏低也不降低个股买入标准。没有这个文件时不做行业检查。
 - 界面读取各研究目录的 `verdict.json`。**每次研究都必须写这个文件**，格式见 invest-quick。
 
 ## 流程入口
@@ -36,11 +37,12 @@
 - `/invest-daily`：每日新闻筛选，影响投资判断的显示在界面「持仓健康」；代替原来的周报
 - `/invest-earnings 代码`：财报后对照之前的预测
 - `/invest-review`：季度复盘
+- `/invest-cycle`：每年 3 月中、9 月中用三条曲线评估行业周期，给出增持、维持或减仓的结论、行业目标比例和调仓建议；不决定买卖哪只股票
 
 ## 文件
-- `portfolio/holdings.csv` 用户真实持仓（`weight` 百分比或 `shares` 股数，二选一）。属隐私：不得写入搜索词、网址或任何外部服务，包括本项目的公开 GitHub 仓库；`watchlist.csv` 观察清单与 SEC CIK；`limits.json` 仓位上限、基准、情景假设
+- `portfolio/holdings.csv` 用户真实持仓（`weight` 百分比或 `shares` 股数，二选一）。属隐私：不得写入搜索词、网址或任何外部服务，包括本项目的公开 GitHub 仓库；`watchlist.csv` 观察清单与 SEC CIK；`limits.json` 仓位上限、基准、情景假设；`sectors.json` 行业目标比例
 - `portfolio/history.csv` 每次保存持仓的快照（算回报用）；`macro_events.json` 央行会议日期，每年底更新
-- `research/日期_代码/` 报告；`decisions/log.csv` 决策日志（只有用户确认后才能写入）；`data/` 脚本输出，可重新生成
+- `research/日期_代码/` 报告；`research/cycle/日期/` 行业周期报告；`decisions/log.csv` 决策日志（只有用户确认后才能写入）；`data/` 脚本输出，可重新生成
 
 ## GitHub 与分工
 - 公开仓库只放程序、流程说明和 `demo/` 里的虚构示例。`portfolio/`（除 `macro_events.json`、`news_sources.json`）、`research/`、`decisions/`（除 `TEMPLATE.md`）、`data/`、`alerts/` 是个人数据，已被 `.gitignore` 排除，**不得用 `git add -f` 加入**，也不要把真实持仓写进代码、测试或提交说明。
@@ -53,6 +55,8 @@
 - `python scripts/valuation.py MU`：估值倍数和市场隐含增长率
 - `python scripts/risk.py`：集中度（含 ETF 穿透）、风险贡献、情景；`--set TQQQ=0` 模拟调仓，`--add 代码=0.05` 模拟买入
 - `python scripts/macro.py`：利率、通胀、汇率
+- `python scripts/sectors.py`：行业现状与目标对照；`--check 草稿` 检查并试算，`--apply 草稿` 写入（须用户确认）
+- `python scripts/cycle.py`：各行业三条曲线的历史数据（METR、SEC、Yahoo）和 Alpha Radar 的行业指标（二手汇总，D 级，只作线索），由 `/invest-cycle` 调用
 - `python scripts/score_decisions.py`：决策与基准比较
 - `python scripts/monitor.py`：每日监测（不用 LLM；含持仓和观察仓美股的 8-K 重大公告，只识别类型，不判断影响，也不含媒体新闻），阈值在 `portfolio/rules.json`，结果在 `alerts/latest.md`；`--notify` 弹出通知，`--dry-run` 只看不记录
 - `python scripts/dashboard.py [--notify]`：监测并汇总界面数据；用户在界面打开自动更新后，由 Windows 计划任务 `AssetDashboardUpdate` 运行

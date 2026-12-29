@@ -26,5 +26,5 @@ code{background:var(--page);border:1px solid var(--grid);border-radius:4px;paddi
 svg{display:block;width:100%;height:auto}svg text{fill:var(--sub);font-size:12px}details summary{cursor:pointer;color:var(--sub);font-size:13px}
 .bar{display:block;height:10px;border-radius:0 4px 4px 0;background:var(--s1)}.md{max-width:820px}.md table{margin:8px 0}
 @media(max-width:600px){main{padding:12px}header{padding:10px 12px}section{padding:12px}}
-.nw{white-space:nowrap}
+.nw{white-space:nowrap}svg.cycle{min-width:760px;margin:8px 0}svg .halo{paint-order:stroke;stroke:var(--surface);stroke-width:6px}
 .news{border-top:1px solid var(--axis);padding:4px 0}.news p{margin:4px 0}

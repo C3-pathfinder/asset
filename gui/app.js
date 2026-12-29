@@ -71,10 +71,69 @@ function newsBlock(n) {
     `<details><summary>${esc(n.checked)} 查了哪些来源，筛掉了什么（${n.screened.length} 条）</summary><ul class="sub">${n.sources.map(s => `<li>${s.status === "ok" ? "✓" : "✕"} ${esc(s.name)}${s.note ? "：" + esc(s.note) : ""}</li>`).join("")}</ul>${n.screened.length ? `<ul class="sub">${n.screened.map(x => `<li>${esc(x.headline)}：${esc(x.reason)}</li>`).join("")}</ul>` : ""}</details>`;
 }
 
+const CV = { tech: "技术", industry: "产业", capital: "资本" };
+// 典型周期示意图，按用户最初的三曲线图重画。横坐标 0–13 只表示先后，不代表时间；与 scripts/sectors.py 的 phase() 一致
+const PHASES = [["技术突破", 0], ["资本抢跑", .92], ["回报验证", 2.5], ["业绩爆发", 3.33], ["过度扩张", 5.5], ["产业出清", 7], ["二次爆发", 8.6], ["胜者为王", 10.6]];
+const CYCLE = {
+  tech: [[0, 4], [.92, 17], [1.6, 27], [2.5, 36], [4, 54], [5, 67], [5.8, 74], [7, 81], [8.6, 83], [10, 88], [13, 96]],
+  industry: [[0, 4], [1, 10], [1.6, 18], [2.5, 24], [3.33, 22], [4, 32], [5, 49], [6, 62], [7, 71], [8, 52], [8.6, 39], [10, 48], [11.3, 61], [13, 67]],
+  capital: [[0, 4], [1, 15], [1.6, 33], [2.5, 52], [3.33, 15], [4, 37], [5, 57], [5.8, 67], [7, 41], [8, 23], [8.6, 27], [10, 59], [11.3, 74], [13, 81]],
+  lag: [[8, 23], [9, 26], [10, 22], [11, 16], [13, 13]],
+};
+function smooth(p) {                                  // 单调三次插值，不会超出峰谷
+  const s = p.slice(1).map((q, i) => (q[1] - p[i][1]) / (q[0] - p[i][0])), m = p.map((_, i) => i === 0 ? s[0] : i === p.length - 1 ? s.at(-1) : s[i - 1] * s[i] <= 0 ? 0 : 2 * s[i - 1] * s[i] / (s[i - 1] + s[i]));
+  return v => { let i = 0; while (i < p.length - 2 && v > p[i + 1][0]) i++; const h = p[i + 1][0] - p[i][0], u = (v - p[i][0]) / h; return (1 + 2 * u) * (1 - u) ** 2 * p[i][1] + u * (1 - u) ** 2 * h * m[i] + u * u * (3 - 2 * u) * p[i + 1][1] + u * u * (u - 1) * h * m[i + 1]; };
+}
+function cycleChart(rows) {
+  const W = 1000, L = 10, R = 76, T = 34, P = 270, row = 22, H = T + P + 12 + rows.length * row, x = v => L + v / 13 * (W - L - R), y = v => T + P - v / 100 * P;
+  const F = Object.fromEntries(Object.entries(CYCLE).map(([k, p]) => [k, smooth(p)])), col = k => COLORS[Object.keys(CV).indexOf(k === "lag" ? "capital" : k)];
+  const path = k => { const p = CYCLE[k], a = p[0][0], n = 120; return "M" + Array.from({ length: n + 1 }, (_, i) => a + (13 - a) * i / n).map(v => x(v).toFixed(1) + "," + y(F[k](v)).toFixed(1)).join("L"); };
+  const on = i => rows.some(s => s.phase.from < (PHASES[i + 1]?.[1] ?? 13) && s.phase.to > PHASES[i][1]);
+  let g = PHASES.map(([n, a], i) => { const b = PHASES[i + 1]?.[1] ?? 13; return `<rect x="${x(a) + 1}" y="0" width="${x(b) - x(a) - 2}" height="26" rx="4" fill="${on(i) ? "var(--accent)" : "var(--grid)"}"/><text x="${(x(a) + x(b)) / 2}" y="18" text-anchor="middle" style="fill:${on(i) ? "var(--on)" : "var(--ink)"}">${n}</text>${i ? `<line x1="${x(a)}" x2="${x(a)}" y1="${T}" y2="${T + P}" stroke="var(--grid)"/>` : ""}`; }).join("");
+  g += `<line x1="${L}" x2="${x(13)}" y1="${T + P}" y2="${T + P}" stroke="var(--axis)"/>`;
+  g += Object.keys(CYCLE).map(k => `<path fill="none" stroke="${col(k)}" stroke-width="2.5"${k === "lag" ? ` stroke-dasharray="2 4"` : ""} d="${path(k)}"/>`).join("");
+  g += [["tech", 96, "技术"], ["capital", 81, "领先企业"], ["industry", 67, "产业"], ["lag", 13, "落后企业"]].map(([, v, n]) => `<text x="${x(13) + 8}" y="${y(v) + 4}">${n}</text>`).join("");
+  g += rows.map((s, i) => { const a = x(s.phase.from), b = x(s.phase.to), m = (s.phase.from + s.phase.to) / 2, t = T + P + 12 + i * row;
+    return `<line x1="${x(m)}" x2="${x(m)}" y1="${y(F.industry(m))}" y2="${t}" stroke="var(--ink)" stroke-dasharray="2 3" opacity=".5"/>${["industry", "capital"].map(k => `<circle cx="${x(m)}" cy="${y(F[k](m))}" r="5" fill="var(--surface)" stroke="${col(k)}" stroke-width="2.5"/>`).join("")}<rect x="${a}" y="${t}" width="${b - a}" height="12" rx="6" fill="var(--accent)"/><text x="${b + 8}" y="${t + 10.5}" style="fill:var(--ink);font-weight:600">${esc(s.name)}</text>`; }).join("");
+  g += [["预期见顶", 2.5, 52, -10, "capital"], ["估值回落", 3.33, 15, 20, "capital"], ["资本先见顶", 6.75, 41, 14, "capital"], ["产业后见顶", 7.75, 71, 4, "industry"], ["出清与分化", 8, 23, 20, "capital"]].map(([n, a, v, d, k]) => `<text x="${x(a)}" y="${y(v) + d}" text-anchor="${n === "资本先见顶" ? "end" : "middle"}" class="halo" style="fill:${col(k)}">${n}</text>`).join("");
+  return `<div class="scroll"><svg class="cycle" viewBox="0 0 ${W} ${H}" role="img" aria-label="典型周期示意图：${esc(rows.map(s => `${s.name}在${s.phase.name}`).join("，"))}">${g}</svg></div>`;
+}
+function radarBlock(r, name) {                       // 雷达是二手汇总，只作线索
+  const x = r?.sectors?.[name]; if (!x) return "";
+  const g = v => (v > 0 ? "+" : "") + num(v, 0) + "%";
+  return `<p class="sub"><b>雷达景气（满分 5）：</b>${x.scores.map(s => `${esc(s.name)} ${num(s.score)}，${esc(s.trend)}`).join("；") || "没有行业分数"}</p>
+    <details><summary>雷达明细（${esc(r.as_of)}）</summary>${x.growth.length ? table(["公司", "口径", "#同比（最近一季）", "#前一季", "#再前一季", "截至"], x.growth.map(q => tr([esc(q.ticker), /^https:/.test(q.source || "") ? `<a href="${esc(q.source)}" target="_blank" rel="noreferrer">${esc(q.basis)}</a>` : esc(q.basis), ...[0, 1, 2].map(i => [q.rows[i] ? g(q.rows[i][1]) : "—"]), esc(q.rows[0][0])]))) : ""}
+    <ul class="sub">${x.months.map(m => `<li><b>${esc(m.name)}（${esc(m.date)}）</b>：${m.notes.map(esc).join("；")}</li>`).join("")}${x.scores.map(s => `<li><b>${esc(s.name)}</b><ul>${s.notes.map(n => `<li>${esc(n)}</li>`).join("")}</ul></li>`).join("")}</ul></details>`;
+}
+function cycleBlock(x, cy) {
+  if (!x || x.error) return "";
+  const rows = x.rows.filter(s => s.phase).sort((a, b) => b.phase.from - a.phase.from), rest = x.rows.filter(s => s.stage && !s.phase), f = v => chg(v, 0);
+  if (!rows.length) return "";
+  const err = Object.entries(cy?.errors || {}), one = s => { const h = cy?.sectors[s.name] || {}, i = h.industry, c = h.capital;
+    const act = { tech: h.tech ? `最新数据 ${h.tech.last[0]}` : "没有数据", industry: i ? `最近一季 ${num(i.last[1] / 1e9, 1)} 十亿美元，同比 ${f(i.yoy)}` : "没有数据", capital: c ? `距一年高点 ${f(c.from_high)}，半年 ${f(c.half_year)}` : "没有数据" };
+    return `<details><summary><b>${esc(s.name)}</b>：依据和数据</summary><ul class="sub">${Object.keys(CV).map(q => `<li><b>${CV[q]}：${esc(s.curves[q].position)}</b>。${esc(s.curves[q].note)}<br>数据：${esc(act[q])}${h[q] ? `。口径：${esc(h[q].metric)}（${/^https:/.test(h[q].source) ? `<a href="${esc(h[q].source)}" target="_blank" rel="noreferrer">来源</a>` : esc(h[q].source)}）` : ""}</li>`).join("")}<li><b>先行指标：${esc(s.curves.leading.position)}</b>。${esc(s.curves.leading.note)}</li>${s.override ? `<li>未按规则定档的理由：${esc(s.override)}</li>` : ""}</ul>${radarBlock(cy?.radar, s.name)}</details>`; };
+  return `<section><h2>各行业在周期中的位置</h2><p class="sub">曲线是<b>典型周期的示意</b>，不是数据，也<b>不预测股价</b>。横轴只表示先后，不代表时间；行业可能停留、后退或跳过某一段。蓝条是按产业和资本曲线的方向找到的相符区段，不参与档位和调仓计算。</p>
+  <div class="legend">${Object.keys(CV).map((k, i) => `<span><span class="key" style="background:${COLORS[i]}"></span>${{ tech: "技术能力", industry: "产业景气", capital: "资本市场定价" }[k]}</span>`).join("")}</div>${cycleChart(rows)}
+  ${table(["行业", "相符区段", "技术", "产业", "资本", "先行指标", "档位", "结论"], rows.map(s => tr([`<b>${esc(s.name)}</b>`, esc(s.phase.name), ...["tech", "industry", "capital", "leading"].map(k => esc(s.curves[k].position)), esc(s.tier), `<span class="act">${esc(s.decision)}</span>`])))}
+  ${rest.length ? `<p class="sub">没有标出：${esc(rest.map(s => s.name).join("、"))}（没有三条曲线的判断）。</p>` : ""}
+  ${err.length ? `<p>${st("warn", "部分取数失败")} ${esc(err.map(e => e.join("：")).join("；"))}</p>` : ""}${cy ? `<p class="sub">数据取得日期：${esc(cy.as_of)}。代表公司用来代表行业，不一定是你的持仓。${cy.radar ? `${esc(cy.radar.name)} 的内容是二手汇总，只作线索。` : ""}</p>` : `<p>还没有数据，请运行 ${command("python scripts/cycle.py")} 后更新数据。</p>`}${rows.map(one).join("")}</section>`;
+}
+function sectorBlock(x) {
+  if (!x) return "";
+  if (x.error) return `<section class="err"><h2>行业配置</h2><p>行业目标文件有误：${esc(x.error)}</p></section>`;
+  const K = { ok: "ok", over: "warn", under: "info", low: "warn" }, L = { ok: "范围内", over: "偏高", under: "偏低", low: "偏低" }, plan = x.planned > 0;
+  const pp = v => { const s = (v * 100).toFixed(1); return (+s > 0 ? "+" : "") + (+s === 0 ? "0.0" : s); };
+  return `<section><h2>行业配置和未来半年的调仓建议</h2><p>${x.expired ? st("warn", "已过期") + " " : ""}${esc(x.date)} 评估，下次 ${esc(x.next_review)}，信心：${esc(x.confidence || "未写")}。${command("/invest-cycle")}</p>
+  <p class="sub">周期只决定每个行业放多少，买卖哪一只看个股研究。只算直接持仓，不含指数基金里的部分。目标是判断，不是计算出的最优解。${plan ? `差距按计划卖出（${pct(x.planned)}）完成后计算，所得计入现金。` : ""}${x.new_money ? `假设半年新增资金为总资产的 ${pct(x.new_money)}；买卖金额按现在总资产的比例表示，半年后占比不计涨跌。` : "没有填写新增资金，只列出方向。"}</p>
+  ${table(["状态", "行业", "档位", "#现在", ...(plan ? ["#卖出计划后"] : []), "#目标", "#差距（百分点）", "结论", "#半年后", "做法"], x.rows.map(s => tr([st(K[s.state], L[s.state]), esc(s.name), esc(s.tier || "—"), [pct(s.now)], ...(plan ? [[pct(s.after)]] : []), [pct(s.target, 0)], [pp(s.diff)], `<span class="act">${esc(s.decision)}</span>`, [pct(s.end)], esc(s.text)])))}
+  ${x.unmapped.length ? `<p>${st("warn", "没有归类")} ${esc(x.unmapped.join("、"))}</p>` : ""}
+  <details><summary>判断依据和换档条件</summary>${table(["行业", "周期判断", "转为偏防守", "转为偏进取"], x.rows.filter(s => s.stage).map(s => tr([esc(s.name), esc(s.stage), esc(s.down_when || "—"), esc(s.up_when || "—")])))}${x.report ? `<p><a href="#report/${encodeURIComponent(x.report)}">查看报告</a></p>` : ""}</details></section>`;
+}
 function home() {
   const todo = D.todo || D.alerts, r = D.risk, p = r.portfolio_1y_current_weights, act = Object.entries(D.stocks).filter(([, s]) => s.held && s.suggestion?.tone === "act"), buy = Object.entries(D.stocks).filter(([, s]) => s.suggestion?.tone === "buy"), soon = D.events.filter(e => left(e.date) <= 45);
   const O = { ok: "没有发现问题", warn: "没有超限，有需要留意的项目", fail: "有项目超出上限" };
   return `<section><h2>持仓健康</h2><p>${st(D.health.overall, O[D.health.overall])}</p>${healthTable(D.health)}${newsBlock(D.news)}</section>
+  ${sectorBlock(D.sectors)}${cycleBlock(D.sectors, D.cycle)}
   <section class="tiles">${[["现金", pct(r.cash)], ["年化波动", pct(p.annual_volatility)], ["相对标普的 beta", num(p.beta, 2)], ["过去一年最大回撤（按当前占比）", pct(p.max_drawdown)], ["外币资产", pct(r.foreign_currency)]].map(t => `<div class="tile"><span>${t[0]}</span><strong>${t[1]}</strong></div>`).join("")}</section>
   <div class="two"><section><h2>需要处理</h2>${todo.length || act.length ? `<ul>${todo.map(a => `<li><b>${esc(a.level)}</b>：${esc(a.text)} ${/^https:\/\/www\.sec\.gov\//.test(a.url || "") ? `<a href="${esc(a.url)}" target="_blank" rel="noreferrer">原文</a> ` : ""}${command(a.command)}${a.raised ? ` <span class="sub">${esc(a.raised.slice(0, 10))} 提醒</span> <button class="link" data-seen="${esc(JSON.stringify({ id: a.id, raised: a.raised }))}">已读</button>` : ""}</li>`).join("")}${act.map(([t, s]) => `<li><a href="#stock/${esc(t)}">${esc(s.name)}</a>：${esc(s.suggestion.action)}</li>`).join("")}</ul>` : "<p>目前没有。</p>"}
   ${D.todo_read?.length ? `<details><summary>已读的提醒（${D.todo_read.length} 条）</summary><ul class="sub">${D.todo_read.map(a => `<li>${esc(a.text)} <button class="link" data-seen="${esc(JSON.stringify({ id: a.id, undo: true }))}">恢复显示</button></li>`).join("")}</ul></details>` : ""}
