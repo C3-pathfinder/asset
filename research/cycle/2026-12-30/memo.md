@@ -32,7 +32,7 @@
 | 电力、光通信 | GE Vernova 订单 +96%（[A](https://www.sec.gov/Archives/edgar/data/0001996810/000199681026000162/gevpressrelease3q26.htm)） | 得州暂停 11 GW 并网（[C](https://www.bisnow.com/news/national/data-center-development/texas-presses-pause-on-18-data-center-projects-grid-connection-after-audit)）；Nscale 因融资停工（[C](https://techcrunch.com/2026/12/10/nscales-anthropic-data-center-on-hold-as-nvidias-austerity-bites/)） |
 | 模型商 | Anthropic 收入仍快速增长（C） | OpenAI 收入放缓或停滞，2027 年算力付款至少 900 亿美元（[C](https://thenextweb.com/news/openai-compute-bill-90-billion-2027-ipo)）；Anthropic 三季度营业亏损 5.67 亿（[C](https://ppc.land/anthropic-swings-to-567m-q3-operating-loss-on-5bn-of-short-term-compute/)） |
 
-各行业的明细资料没有公开。
+明细见同目录 `cloud_ai.md`、`chips_power.md`、`storage.md`；反方质疑见 `challenge.md`。
 
 ## 反面证据
 - **最强的反对理由**：云、芯片、存储、电力是同一笔支出的四个环节。【推断】OpenAI 和 Anthropic 已知合同约占三大云积压的 38%（粗算，只看量级）。若它们付不出钱，四个行业会一起转坏，分行业配置挡不住。
