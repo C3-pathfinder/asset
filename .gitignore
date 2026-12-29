@@ -14,5 +14,11 @@ __pycache__/
 # 例外：用户明确要求公开的研究；risk.md 含组合信息，仍不上传
 !/research/2026-12-28_META/
 /research/*/risk.md
+# 周期报告只公开这一份 memo.md；同目录其他文件含目标比例等个人数据
+!/research/cycle/
+/research/cycle/*
+!/research/cycle/2026-12-30/
+/research/cycle/2026-12-30/*
+!/research/cycle/2026-12-30/memo.md
 /data/
 /alerts/

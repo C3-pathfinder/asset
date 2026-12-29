@@ -46,7 +46,7 @@
 
 ## GitHub 与分工
 - 公开仓库只放程序、流程说明和 `demo/` 里的虚构示例。`portfolio/`（除 `macro_events.json`、`news_sources.json`）、`research/`、`decisions/`（除 `TEMPLATE.md`）、`data/`、`alerts/` 是个人数据，已被 `.gitignore` 排除，**不得用 `git add -f` 加入**，也不要把真实持仓写进代码、测试或提交说明。
-- 例外：用户明确要求公开的研究，在 `.gitignore` 中逐个目录放行（目前只有 `research/2026-12-28_META/`）。放行的目录里，除 `risk.md`（始终不上传）外，不得写入持仓、占比、上限或组合数据。
+- 例外：用户明确要求公开的研究，在 `.gitignore` 中逐个放行（目前只有 `research/2026-12-28_META/` 目录和 `research/cycle/2026-12-30/memo.md` 这一个文件；后者的组合部分在同目录 `portfolio.md`，不上传）。放行的目录里，除 `risk.md`（始终不上传）外，不得写入持仓、占比、上限或组合数据。
 - 程序更新和数据更新由不同的 agent 负责。程序改动若需要在 `limits.json`、`rules.json` 等文件加字段，须同时更新 `demo/`，并让程序在缺少该字段时仍能运行。
 - 新下载的目录没有个人数据：运行 `python scripts/init_demo.py` 放入虚构示例（已有持仓时不做任何事）。
 
